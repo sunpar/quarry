@@ -1,5 +1,6 @@
 import json
 from types import SimpleNamespace
+from typing import Any
 
 import anthropic
 import httpx2 as httpx
@@ -113,12 +114,12 @@ def test_complete_passes_required_parameters() -> None:
             content=[SimpleNamespace(type="text", text="done")],
         )
 
-    provider = AnthropicProvider(model="claude-opus-5-5", create=create)
+    provider = AnthropicProvider(model="claude-opus-5-6", create=create)
     turn = provider.complete(system="sys", messages=[Message(role="user", text="q")], tools=[])
     assert turn.stop == "end" and turn.text == "done"
-    assert captured["model"] == "claude-opus-5-5"
+    assert captured["model"] == "claude-opus-5-6"
     assert captured["max_tokens"] == 16000
-    assert captured["output_config"] == {"effort": "high"}
+    assert captured["output_config"] == {"effort": "medium"}
     assert captured["betas"] == ["server-side-fallback-2026-07-01"]
     assert captured["fallbacks"] == "default"
     assert captured["system"] == [
@@ -202,6 +203,10 @@ def _ended(*blocks: SimpleNamespace) -> SimpleNamespace:
         lambda **kwargs: SimpleNamespace(
             stop_reason="pause_turn", content=[SimpleNamespace(type="text", text="hi")]
         ),
+        lambda **kwargs: SimpleNamespace(
+            stop_reason="schema_enforcement_failed",
+            content=[SimpleNamespace(type="tool_use", id="c1", name="t", input={})],
+        ),
         lambda **kwargs: _ended(SimpleNamespace(type="text", text=None)),
         lambda **kwargs: _ended(SimpleNamespace(type="tool_use", id=None, name="t", input={})),
         lambda **kwargs: _ended(SimpleNamespace(type="tool_use", id="c1", name=None, input={})),
@@ -214,6 +219,7 @@ def _ended(*blocks: SimpleNamespace) -> SimpleNamespace:
         "no content",
         "no stop reason",
         "unknown stop reason",
+        "output fails the tool schema",
         "no text",
         "no id",
         "no name",
@@ -244,3 +250,41 @@ def test_complete_lets_client_errors_through() -> None:
         AnthropicProvider(model="m", create=renamed_keyword).complete(
             system="s", messages=[], tools=[]
         )
+
+
+def test_tool_loop_replays_thinking_unchanged() -> None:
+    reply = [
+        {"type": "thinking", "thinking": "", "signature": "sig-1"},
+        {"type": "text", "text": "running"},
+        {"type": "thinking", "thinking": "", "signature": "sig-2"},
+        {"type": "tool_use", "id": "c1", "name": "run_python", "input": {"code": "x=1"}},
+    ]
+    sent: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "id": "msg_1",
+                "type": "message",
+                "role": "assistant",
+                "model": "m",
+                "content": reply,
+                "stop_reason": "tool_use",
+                "stop_sequence": None,
+                "usage": {"input_tokens": 1, "output_tokens": 1},
+            },
+        )
+
+    client = anthropic.Anthropic(
+        api_key="test", http_client=httpx.Client(transport=httpx.MockTransport(handle))
+    )
+    provider = AnthropicProvider(model="m", create=client.beta.messages.create)
+    question = Message(role="user", text="q")
+    turn = provider.complete(system="s", messages=[question], tools=[]).as_message()
+    result = Message(role="user", tool_results=[ToolResult(call_id="c1", content="{}")])
+    provider.complete(system="s", messages=[question, turn, result], tools=[])
+
+    assert sent[1]["messages"][1] == {"role": "assistant", "content": reply}
+    assert "raw_content" not in turn.model_dump()

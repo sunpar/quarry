@@ -940,7 +940,7 @@ def test_prompt_steps_record_the_model_they_called(tmp_path: Path) -> None:
         wait_idle(client, sid)
         prompt, manual = client.get(f"/sessions/{sid}").json()["steps"]
     # The session records the model it began with; a config change later shows per step.
-    assert prompt["provider"] == {"name": "anthropic", "model": "claude-opus-5-5"}
+    assert prompt["provider"] == {"name": "anthropic", "model": "claude-opus-5-6"}
     assert manual["provider"] is None
 
 

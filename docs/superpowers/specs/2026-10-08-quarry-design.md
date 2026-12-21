@@ -735,7 +735,7 @@ step. Everything is plain text except pinned parquet.
 ```toml
 [provider]
 name = "anthropic"            # or "openai", "codex", "claude-code"
-model = "claude-opus-5-5"
+model = "claude-opus-5-6"
 # api key from QUARRY_ANTHROPIC_API_KEY / QUARRY_OPENAI_API_KEY, or:
 api_key_file = "~/.quarry/anthropic.key"   # owner-only permissions enforced
 # Native modes use CLI login, require an explicit model, and reject api_key_file.
