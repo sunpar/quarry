@@ -45,7 +45,7 @@ class _Model(BaseModel):
 
 class ProviderConfig(_Model):
     name: Literal["anthropic", "openai", "codex", "claude-code"] = "anthropic"
-    model: str = "claude-opus-5-5"
+    model: str = "claude-opus-5-6"
     api_key_file: OptionalPath = None
     cli_path: OptionalPath = None
 

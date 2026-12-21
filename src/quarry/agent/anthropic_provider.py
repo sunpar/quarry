@@ -15,7 +15,7 @@ from quarry.query.spec import Json
 CreateFn = Callable[..., object]
 
 MAX_TOKENS: Final = 16000
-EFFORT: Final = "high"
+EFFORT: Final = "medium"
 FALLBACK_BETA: Final = "server-side-fallback-2026-07-01"
 STOP_MAP: Final[dict[str, StopReason]] = {
     "end_turn": "end",
@@ -71,10 +71,12 @@ class AnthropicProvider:
             raise ProviderError(f"malformed provider response: {exc}", retryable=False) from exc
 
 
-def to_api_messages(messages: list[Message]) -> list[dict[str, Json]]:
-    out: list[dict[str, Json]] = []
+def to_api_messages(messages: list[Message]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
     for m in messages:
-        if m.role == "assistant":
+        if m.raw_content is not None:
+            out.append({"role": "assistant", "content": m.raw_content})
+        elif m.role == "assistant":
             blocks: list[Json] = []
             if m.text:
                 blocks.append({"type": "text", "text": m.text})
@@ -133,5 +135,9 @@ def from_api_response(response: Any) -> AssistantTurn:
             getattr(details, "explanation", None) or "request declined by safety classifier"
         )
     return AssistantTurn(
-        text="".join(text_parts), tool_calls=calls, stop=stop, refusal_reason=refusal
+        text="".join(text_parts),
+        tool_calls=calls,
+        stop=stop,
+        refusal_reason=refusal,
+        raw_content=list(response.content),
     )

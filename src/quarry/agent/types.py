@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, Field
 
@@ -34,6 +34,8 @@ class Message(BaseModel):
     text: str = ""
     tool_calls: list[ToolCall] = Field(default_factory=list)
     tool_results: list[ToolResult] = Field(default_factory=list)
+    # The provider's own blocks, thinking included, for replay within the step. Never saved.
+    raw_content: list[Any] | None = Field(default=None, exclude=True, repr=False)
 
 
 class AssistantTurn(BaseModel):
@@ -41,9 +43,15 @@ class AssistantTurn(BaseModel):
     tool_calls: list[ToolCall]
     stop: StopReason
     refusal_reason: str | None = None
+    raw_content: list[Any] | None = Field(default=None, exclude=True, repr=False)
 
     def as_message(self) -> Message:
-        return Message(role="assistant", text=self.text, tool_calls=self.tool_calls)
+        return Message(
+            role="assistant",
+            text=self.text,
+            tool_calls=self.tool_calls,
+            raw_content=self.raw_content,
+        )
 
 
 class ProviderError(Exception):

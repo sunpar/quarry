@@ -588,12 +588,13 @@ them.
   Cost: the drain hook depends on the locked Uvicorn implementation.
 
 - **Anthropic request shape**: the adapter calls `client.beta.messages.create`
-  with model `claude-opus-5-5`, `max_tokens=16000`,
-  `output_config={"effort": "high"}`, the `server-side-fallback-2026-07-01` beta
-  and `fallbacks="default"`. It sends no `thinking` parameter, leaves
+  with model `claude-opus-5-6`, `max_tokens=16000`,
+  `output_config={"effort": "medium"}`, the `server-side-fallback-2026-07-01`
+  beta and `fallbacks="default"`. It sends no `thinking` parameter, leaves
   `tool_choice` at auto, and omits `tools` when the list is empty, as the recipe
-  tidy call's is. These come from the Stage 2 plan's global constraints and have
-  not yet run against the live API; see
+  tidy call's is. Within a step it sends each assistant turn back as the API
+  returned it, thinking blocks included, and never saves those blocks. None of
+  this has run against the live API yet; see
   [open questions](../open-items.md#open-questions).
 - **Strict tool schemas**: every tool is `strict` with
   `additionalProperties: false`. Strict mode needs every property required and
