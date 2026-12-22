@@ -520,7 +520,8 @@ code that ran, plus the current dataset list with schemas. The dataset list
 counts against a token budget of 24,000 estimated tokens first; if it alone
 exceeds the budget, each dataset keeps only its column count. Once the steps
 exceed what is left, steps older than the last eight collapse to prompt and
-datasets written only. Full transcripts are never replayed.
+datasets written only. Full transcripts are never replayed. In Anthropic API
+mode, the summary and the step's messages are cached between the step's calls.
 
 ### Library guide, as given to the model
 

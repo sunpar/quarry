@@ -1,21 +1,23 @@
 # Working state
 
-Checkpoint as of 2026-10-22, after PRs #67 to #74 merged. This page records
-current work and verification. The [docs index](README.md) describes the
+Checkpoint as of 2026-12-22, after PR #75 merged. This page records current
+work and verification. The [docs index](README.md) describes the
 permanent context and [open-items.md](open-items.md) holds unresolved work.
 
 ## In progress
 
-Branch `build/opus-5-6-settings` moves the Anthropic adapter to Claude Opus 5.6
-at `medium` effort and sends each assistant turn back within a step as the API
-returned it, thinking blocks included. `make check` passed on 2026-12-21 (1,513
-Python tests, 3 skipped); the live provider test did not run, for lack of a key.
-It is not pushed and has no pull request.
+Branch `build/cache-step-messages` caches a step's messages between its
+Anthropic API calls. The live provider test did not run, for lack of a key, so
+the saving is not measured.
 
 The Claude Code CLI pin stays at `2.1.299`. Opus 5.6 needs `2.1.354`, and moving
 the pin needs the runtime checked against that version with a signed-in CLI.
 
 ## Recent merges
+
+[PR #75](https://github.com/sunpar/quarry/pull/75) as `fefbbae` moves the
+Anthropic adapter to Claude Opus 5.6 at `medium` effort and sends each assistant
+turn back within a step as the API returned it, thinking blocks included.
 
 Eight backlog items merged by squash, each from its own branch:
 

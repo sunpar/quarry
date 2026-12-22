@@ -161,6 +161,7 @@ def test_empty_tools_are_omitted() -> None:
     provider.complete(system="s", messages=[Message(role="user", text="hi")], tools=[])
     assert captured["model"] == "m"
     assert "tools" not in captured
+    assert "cache_control" not in captured
 
 
 def test_complete_maps_sdk_errors() -> None:
@@ -252,7 +253,7 @@ def test_complete_lets_client_errors_through() -> None:
         )
 
 
-def test_tool_loop_replays_thinking_unchanged() -> None:
+def test_tool_loop_caches_messages_and_replays_thinking_unchanged() -> None:
     reply = [
         {"type": "thinking", "thinking": "", "signature": "sig-1"},
         {"type": "text", "text": "running"},
@@ -282,9 +283,16 @@ def test_tool_loop_replays_thinking_unchanged() -> None:
     )
     provider = AnthropicProvider(model="m", create=client.beta.messages.create)
     question = Message(role="user", text="q")
-    turn = provider.complete(system="s", messages=[question], tools=[]).as_message()
+    tool = ToolDef(
+        name="run_python", description="d", input_schema={"type": "object", "properties": {}}
+    )
+    turn = provider.complete(system="s", messages=[question], tools=[tool]).as_message()
     result = Message(role="user", tool_results=[ToolResult(call_id="c1", content="{}")])
-    provider.complete(system="s", messages=[question, turn, result], tools=[])
+    provider.complete(system="s", messages=[question, turn, result], tools=[tool])
 
+    assert [body["cache_control"] for body in sent] == [{"type": "ephemeral"}] * 2
+    # The cache matches a prefix, so the second call must repeat the first one exactly.
+    assert sent[1]["messages"][:1] == sent[0]["messages"]
+    assert (sent[1]["tools"], sent[1]["system"]) == (sent[0]["tools"], sent[0]["system"])
     assert sent[1]["messages"][1] == {"role": "assistant", "content": reply}
     assert "raw_content" not in turn.model_dump()

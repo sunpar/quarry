@@ -596,6 +596,13 @@ them.
   returned it, thinking blocks included, and never saves those blocks. None of
   this has run against the live API yet; see
   [open questions](../open-items.md#open-questions).
+- **Anthropic step messages are cached**: a call that carries tools also sends
+  top-level `cache_control`, so each later call in a step reads the tools, system
+  prompt, session summary and earlier results from the 5-minute cache instead of
+  paying full input price. Calls without tools, such as the recipe tidy call,
+  are single and leave it out. Cost: a step that ends after one call pays 25%
+  more for the message tokens it writes, and a tool that runs past 5 minutes
+  loses the cache.
 - **Strict tool schemas**: every tool is `strict` with
   `additionalProperties: false`. Strict mode needs every property required and
   no open nested object, so `initial_state` travels as a JSON string, and `tags`

@@ -441,7 +441,8 @@ one up when a researcher needs it.
   Anthropic API accepts `fallbacks="default"` with the
   `server-side-fallback-2026-07-01` beta, and whether `gpt-5` is the right
   OpenAI model name, is unverified. `tests/agent/test_live_providers.py` checks
-  both once keys are set.
+  both once keys are set. It does not check that later calls in a step report
+  `cache_read_input_tokens` above zero.
 - **Exact class-body lineage**: keep over-reporting class-body reads, or add
   execution-order analysis covering conditionals, loops, `del` and `try`?
   Over-reporting adds recipe dependencies but never drops one.
