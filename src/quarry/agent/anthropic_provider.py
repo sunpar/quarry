@@ -51,6 +51,9 @@ class AnthropicProvider:
         }
         if tools:
             kwargs["tools"] = to_api_tools(tools)
+            # A tool loop resends its whole transcript each call, so later calls read it from cache.
+            # A call without tools has no later call to repay the cache write.
+            kwargs["cache_control"] = {"type": "ephemeral"}
         try:
             response = self._create(**kwargs)
         except (
